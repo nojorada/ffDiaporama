@@ -136,23 +136,39 @@ void DlgTextEdit::DoInitDialog()
     ui->fontEffectCB->addItem(QIcon(":/img/Text/Shadow_bottom_right.png"),  QApplication::translate("DlgTextEdit","Shadow bottom right"));
 
     // Init combo box Background  type
-    ui->BrushTypeCombo->addItem(QApplication::translate("DlgTextEdit","No brush"));              ui->BrushTypeCombo->setItemData(ui->BrushTypeCombo->count()-1,QVariant(int(BRUSHTYPE_NOBRUSH)));
-    ui->BrushTypeCombo->addItem(QApplication::translate("DlgTextEdit","Solid brush"));           ui->BrushTypeCombo->setItemData(ui->BrushTypeCombo->count()-1,QVariant(int(BRUSHTYPE_SOLID)));
-    ui->BrushTypeCombo->addItem(QApplication::translate("DlgTextEdit","Pattern brush"));         ui->BrushTypeCombo->setItemData(ui->BrushTypeCombo->count()-1,QVariant(int(BRUSHTYPE_PATTERN)));
-    ui->BrushTypeCombo->addItem(QApplication::translate("DlgTextEdit","Gradient 2 colors"));     ui->BrushTypeCombo->setItemData(ui->BrushTypeCombo->count()-1,QVariant(int(BRUSHTYPE_GRADIENT2)));
-    ui->BrushTypeCombo->addItem(QApplication::translate("DlgTextEdit","Gradient 3 colors"));     ui->BrushTypeCombo->setItemData(ui->BrushTypeCombo->count()-1,QVariant(int(BRUSHTYPE_GRADIENT3)));
-    ui->BrushTypeCombo->addItem(QApplication::translate("DlgTextEdit","Image from library"));    ui->BrushTypeCombo->setItemData(ui->BrushTypeCombo->count()-1,QVariant(int(BRUSHTYPE_IMAGELIBRARY)));
+    ui->BrushTypeCombo->addItem(QApplication::translate("DlgTextEdit","No brush"));
+//    ui->BrushTypeCombo->setItemData(ui->BrushTypeCombo->count()-1,QVariant(int(BRUSHTYPE_NOBRUSH)));
+    ui->BrushTypeCombo->setItemData(ui->BrushTypeCombo->count() - 1, BRUSHTYPE_NOBRUSH);
+    ui->BrushTypeCombo->addItem(QApplication::translate("DlgTextEdit","Solid brush"));
+//    ui->BrushTypeCombo->setItemData(ui->BrushTypeCombo->count()-1,QVariant(int(BRUSHTYPE_SOLID)));
+    ui->BrushTypeCombo->setItemData(ui->BrushTypeCombo->count() - 1, BRUSHTYPE_SOLID);
+    ui->BrushTypeCombo->addItem(QApplication::translate("DlgTextEdit","Pattern brush"));
+//    ui->BrushTypeCombo->setItemData(ui->BrushTypeCombo->count()-1,QVariant(int(BRUSHTYPE_PATTERN)));
+    ui->BrushTypeCombo->setItemData(ui->BrushTypeCombo->count() - 1, BRUSHTYPE_PATTERN);
+    ui->BrushTypeCombo->addItem(QApplication::translate("DlgTextEdit","Gradient 2 colors"));
+//    ui->BrushTypeCombo->setItemData(ui->BrushTypeCombo->count()-1,QVariant(int(BRUSHTYPE_GRADIENT2)));
+    ui->BrushTypeCombo->setItemData(ui->BrushTypeCombo->count() - 1, BRUSHTYPE_GRADIENT2);
+    ui->BrushTypeCombo->addItem(QApplication::translate("DlgTextEdit","Gradient 3 colors"));
+//    ui->BrushTypeCombo->setItemData(ui->BrushTypeCombo->count()-1,QVariant(int(BRUSHTYPE_GRADIENT3)));
+    ui->BrushTypeCombo->setItemData(ui->BrushTypeCombo->count() - 1, BRUSHTYPE_GRADIENT3);
+    ui->BrushTypeCombo->addItem(QApplication::translate("DlgTextEdit","Image from library"));
+//    ui->BrushTypeCombo->setItemData(ui->BrushTypeCombo->count()-1,QVariant(int(BRUSHTYPE_IMAGELIBRARY)));
+    ui->BrushTypeCombo->setItemData(ui->BrushTypeCombo->count() - 1, BRUSHTYPE_IMAGELIBRARY);
 
     // Define handler
     connect(ui->TextEdit,SIGNAL(textChanged()),this,SLOT(s_TextEditChange()));
     connect(ui->TextEdit,SIGNAL(cursorPositionChanged()),this,SLOT(s_cursorPositionChanged()));
     connect(ui->TextEdit,SIGNAL(UndoSignal()),this,SLOT(DoPartialUndo()));
 
-    connect(ui->FontColorCombo,SIGNAL(currentIndexChanged(int)),this,SLOT(s_ChIndexFontColorCombo(int)));
+//    connect(ui->FontColorCombo,SIGNAL(currentIndexChanged(int)),this,SLOT(s_ChIndexFontColorCombo(int)));
+    connect(ui->FontColorCombo, &QComboBox::currentIndexChanged, this, &DlgTextEdit::s_ChIndexFontColorCombo);
+
     connect(ui->StyleShadowColorCombo,SIGNAL(currentIndexChanged(int)),this,SLOT(s_ChIndexFontShadowColorCombo(int)));
     connect(ui->fontStyleCB,SIGNAL(currentFontChanged(QFont)),this,SLOT(s_ChangeFont(QFont)));
 //  connect(ui->fontSize,SIGNAL(currentIndexChanged(QString)),this,SLOT(s_ChangeSizeFont(QString)));
-    connect(ui->fontSize,SIGNAL(currentTextChanged(QString)),this,SLOT(s_ChangeSizeFont(QString)));
+//  connect(ui->fontSize,SIGNAL(currentTextChanged(QString)),this,SLOT(s_ChangeSizeFont(QString)));
+    connect(ui->fontSize, &QComboBox::currentTextChanged, this, &DlgTextEdit::s_ChangeSizeFont);
+
 
     connect(ui->bold,SIGNAL(released()),this,SLOT(s_SetBold()));
     connect(ui->Italic,SIGNAL(released()),this,SLOT(s_SetItalic()));
@@ -178,7 +194,9 @@ void DlgTextEdit::DoInitDialog()
     connect(ui->fontEffectCB,SIGNAL(currentIndexChanged(int)),this,SLOT(s_ChangeStyleFont(int)));
 
     // Brush part
-    connect(ui->BrushTypeCombo,SIGNAL(currentIndexChanged(int)),this,SLOT(s_ChangeBrushTypeCombo(int)));
+//   connect(ui->BrushTypeCombo,SIGNAL(currentIndexChanged(int)),this,SLOT(s_ChangeBrushTypeCombo(int)));
+    connect(ui->BrushTypeCombo, &QComboBox::currentIndexChanged, this, &DlgTextEdit::s_ChangeBrushTypeCombo);
+
     connect(ui->PatternBrushCombo,SIGNAL(currentIndexChanged(int)),this,SLOT(s_ChIndexPatternBrushCombo(int)));
     connect(ui->OrientationCombo,SIGNAL(currentIndexChanged(int)),this,SLOT(s_ChIndexGradientOrientationCombo(int)));
     connect(ui->FirstColorCombo,SIGNAL(currentIndexChanged(int)),this,SLOT(s_ChIndexGradientFirstColorCombo(int)));
@@ -286,8 +304,9 @@ void DlgTextEdit::s_cursorPositionChanged()
     ui->Italic->  setChecked(TCF.fontItalic());                         ui->Italic->  setDown(TCF.fontItalic());
     ui->Souligne->setChecked(TCF.fontUnderline());                      ui->Souligne->setDown(TCF.fontUnderline());
 
-    ui->fontStyleCB->   setCurrentIndex(ui->fontStyleCB->findText(QString(TCF.fontFamily())));
-    ui->fontSize->      setCurrentIndex(ui->fontSize->findText(QString("%1").arg(TCF.fontPointSize())));
+    ui->fontStyleCB->   setCurrentIndex(ui->fontStyleCB->findText(QString(TCF.font().family())));
+//    ui->fontSize->      setCurrentIndex(ui->fontSize->findText(QString("%1").arg(TCF.fontPointSize())));
+    ui->fontSize->      setCurrentIndex(ui->fontSize->findText(QString::number(TCF.fontPointSize())));
     ui->FontColorCombo->setCurrentColor(CurrentTextItem->tParams.FontColor);
 
     ui->textLeft->  setChecked((Alignment & Qt::AlignLeft)!=0);         ui->textLeft->  setDown((Alignment & Qt::AlignLeft)!=0);
@@ -799,7 +818,7 @@ void logCharFormat(const QTextCharFormat TCF, QString what)
 {
    qDebug() << what;
    //qDebug() << "font families " << TCF.fontFamilies();
-   qDebug() << "font familie "  << TCF.fontFamily();
+   qDebug() << "font familie "  << TCF.fontFamilies();
    qDebug() << "font " <<TCF.font();
    qDebug() << " ";
 }
@@ -813,10 +832,10 @@ void DlgTextEdit::s_ChangeFont(QFont font)
 
    QTextCursor Cursor(ui->TextEdit->textCursor());
    QTextCharFormat TCF;
-   TCF.setFontFamily(font.family());
-   #if (QT_VERSION >= QT_VERSION_CHECK(5, 12, 0)) 
+//   TCF.setFontFamily(font.family());
+//   #if (QT_VERSION >= QT_VERSION_CHECK(5, 12, 0))
    TCF.setFontFamilies(QStringList(font.family()));
-   #endif
+//   #endif
    //logCharFormat(TCF, "to set");
    //TCF.setFont(font);
    if (Cursor.hasSelection())
