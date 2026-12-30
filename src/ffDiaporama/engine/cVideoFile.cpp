@@ -248,7 +248,8 @@ bool cVideoFile::DoAnalyseSound(QList<qreal> *Peak, QList<qreal> *Moyenne, bool 
       if (Values.count() == WantedValues)
       {
          qreal vPeak = 0, vMoyenne = 0;
-         foreach(qreal V, Values)
+         //foreach(qreal V, Values)
+         for (qreal V : std::as_const(Values))
          {
             if (vPeak < V)
                vPeak = V;
@@ -264,7 +265,8 @@ bool cVideoFile::DoAnalyseSound(QList<qreal> *Peak, QList<qreal> *Moyenne, bool 
    if (Values.count() > 0)
    {
       qreal vPeak = 0, vMoyenne = 0;
-      foreach(qreal V, Values)
+      //foreach(qreal V, Values)
+      for (qreal V : std::as_const(Values))
       {
          if (vPeak < V)
             vPeak = V;
@@ -281,7 +283,7 @@ bool cVideoFile::DoAnalyseSound(QList<qreal> *Peak, QList<qreal> *Moyenne, bool 
    MaxVal = *Peak;
    //foreach (qreal Value,*Peak) 
    //   MaxVal.append(Value);
-   QT_QSORT(MaxVal.begin(), MaxVal.end());
+   std::sort(MaxVal.begin(), MaxVal.end());
    qreal MaxSoundValue = MaxVal.count() > 0 ? MaxVal[MaxVal.count()*0.9] : 1.0;
    if (MaxSoundValue == 0)
       MaxSoundValue = 1.0;
@@ -296,7 +298,7 @@ bool cVideoFile::DoAnalyseSound(QList<qreal> *Peak, QList<qreal> *Moyenne, bool 
    //MaxVal.clear();
    //foreach (qreal Value,*Moyenne) 
    //   MaxVal.append(Value);
-   QT_QSORT(MaxVal.begin(), MaxVal.end());
+   std::sort(MaxVal.begin(), MaxVal.end());
    MaxSoundValue = MaxVal.count() > 0 ? MaxVal[MaxVal.count()*0.9] : 1.0;
    if (MaxSoundValue <= 0)
       MaxSoundValue = 1.0;
@@ -381,7 +383,7 @@ bool cVideoFile::CheckFormatValide(QWidget *Window)
    if (IsOk && (AudioStreamNumber != -1))
    {
       //if (!((LibavAudioFile->streams[AudioStreamNumber]->CODEC_OR_PAR->CODEC_SAMPLE_FORMAT != AV_SAMPLE_FMT_S16) || (LibavAudioFile->streams[AudioStreamNumber]->CODEC_OR_PAR->CODEC_SAMPLE_FORMAT != AV_SAMPLE_FMT_U8)))
-      if (!((AudioCodecContext->sample_fmt != AV_SAMPLE_FMT_S16) || (AudioCodecContext->sample_fmt != AV_SAMPLE_FMT_U8)))
+      if (!((AudioCodecContext->sample_fmt != AV_SAMPLE_FMT_S16) && (AudioCodecContext->sample_fmt != AV_SAMPLE_FMT_U8)))
       {
          QString ErrorMessage = "\n" + QApplication::translate("MainWindow", "This application support only audio track with unsigned 8 bits or signed 16 bits sample format", "Error message");
          CustomMessageBox(Window, QMessageBox::Critical, QApplication::translate("MainWindow", "Error", "Error message"), ShortName() + "\n\n" + ErrorMessage, QMessageBox::Close);
@@ -431,11 +433,11 @@ bool cVideoFile::GetChildFullInformationFromFile(bool, cCustomIcon *Icon, QStrin
    //*********************************************************************************************************
    // Open file and get a LibAVFormat context and an associated LibAVCodec decoder
    //*********************************************************************************************************
-   char filename[512];
-   strcpy(filename, sFileName.toLocal8Bit());
+   //char filename[512];
+   //strcpy(filename, sFileName.toUtf8().constData());
    LibavFile = avformat_alloc_context();
    LibavFile->flags |= AVFMT_FLAG_GENPTS;       // Generate missing pts even if it requires parsing future NbrFrames.
-   if (avformat_open_input(&LibavFile, filename, NULL, NULL) != 0)
+   if (avformat_open_input(&LibavFile, sFileName.toUtf8().constData(), NULL, NULL) != 0)
    {
       LibavFile = NULL;
       return false;
@@ -461,12 +463,12 @@ bool cVideoFile::GetChildFullInformationFromFile(bool, cCustomIcon *Icon, QStrin
       AVDictionaryEntry *tag = NULL;
       while ((tag = av_dict_get(LibavFile->metadata, "", tag, AV_DICT_IGNORE_SUFFIX)))
       {
-         QString Value = QString().fromUtf8(tag->value);
+         QString Value = QString::fromUtf8(tag->value);
          #ifdef Q_OS_WIN
          Value.replace(char(13), "\n");
          #endif
          if (Value.endsWith("\n")) Value = Value.left(Value.lastIndexOf("\n"));
-         ExtendedProperties->append(QString().fromUtf8(tag->key).toLower() + QString("##") + Value);
+         ExtendedProperties->append(QString::fromUtf8(tag->key).toLower() + QString("##") + Value);
       }
 
       //*********************************************************************************************************
@@ -502,7 +504,7 @@ bool cVideoFile::GetChildFullInformationFromFile(bool, cCustomIcon *Icon, QStrin
          ExtendedProperties->append("Chapter_" + ChapterNum + ":Duration" + QString("##") + QTime(0, 0, 0, 0).addMSecs(End - Start).toString("hh:mm:ss.zzz"));
          // Chapter metadata
          while ((tag = av_dict_get(ch->metadata, "", tag, AV_DICT_IGNORE_SUFFIX)))
-            ExtendedProperties->append("Chapter_" + ChapterNum + ":" + QString().fromUtf8(tag->key).toLower() + QString("##") + QString().fromUtf8(tag->value));
+            ExtendedProperties->append("Chapter_" + ChapterNum + ":" + QString::fromUtf8(tag->key).toLower() + QString("##") + QString::fromUtf8(tag->value));
 
          NbrChapters++;
       }
@@ -598,11 +600,11 @@ bool cVideoFile::GetChildFullInformationFromFile(bool, cCustomIcon *Icon, QStrin
                while ((tag = av_dict_get(LibavFile->streams[Track]->metadata, "", tag, AV_DICT_IGNORE_SUFFIX)))
                {
                   // OGV container affect TAG to audio stream !
-                  QString Key = QString().fromUtf8(tag->key).toLower();
+                  QString Key = QString::fromUtf8(tag->key).toLower();
                   if ((sFileName.toLower().endsWith(".ogv")) && ((Key == "title") || (Key == "artist") || (Key == "album") || (Key == "comment") || (Key == "date") || (Key == "composer") || (Key == "encoder")))
-                     ExtendedProperties->append(Key + QString("##") + QString().fromUtf8(tag->value));
+                     ExtendedProperties->append(Key + QString("##") + QString::fromUtf8(tag->value));
                   else
-                     ExtendedProperties->append(TrackNum + Key + QString("##") + QString().fromUtf8(tag->value));
+                     ExtendedProperties->append(TrackNum + Key + QString("##") + QString::fromUtf8(tag->value));
                }
 
                // Ensure language exist (Note : AVI and FLV container own language at container level instead of track level)
@@ -645,7 +647,7 @@ bool cVideoFile::GetChildFullInformationFromFile(bool, cCustomIcon *Icon, QStrin
 
             // Stream metadata
             while ((tag = av_dict_get(LibavFile->streams[Track]->metadata, "", tag, AV_DICT_IGNORE_SUFFIX)))
-               ExtendedProperties->append(TrackNum + QString(tag->key) + QString("##") + QString().fromUtf8(tag->value));
+               ExtendedProperties->append(TrackNum + QString(tag->key) + QString("##") + QString::fromUtf8(tag->value));
 
             // Ensure language exist (Note : AVI ‘AttachedPictureFrame’and FLV container own language at container level instead of track level)
             if (GetInformationValue(TrackNum + "language", ExtendedProperties) == "")
@@ -1048,9 +1050,9 @@ void cVideoFile::CloseCodecAndFile()
    }
 
    // Close the audio codec
-   if (VideoCodecContext != NULL)
+   if (AudioCodecContext != NULL)
    {
-      avcodec_free_context(&VideoCodecContext);
+      avcodec_free_context(&AudioCodecContext);
       //avcodec_close(LibavAudioFile->streams[AudioStreamNumber]->codec);
       //AudioDecoderCodec=NULL;
    }
@@ -1089,25 +1091,30 @@ void cVideoFile::CloseResampler()
    if (RSC)
    {
       swr_free(&RSC);
-      RSC = NULL;
+      RSC = nullptr;
    }
+   av_channel_layout_uninit(&RSC_InChannelLayout);
+   av_channel_layout_uninit(&RSC_OutChannelLayout);
 }
 
 //*********************************************************************************************************************
 
-void cVideoFile::CheckResampler(int RSC_InChannels, int RSC_OutChannels, AVSampleFormat RSC_InSampleFmt, AVSampleFormat RSC_OutSampleFmt, int RSC_InSampleRate, int RSC_OutSampleRate
-   , AVChannelLayout& RSC_InChannelLayout, AVChannelLayout& RSC_OutChannelLayout
+void cVideoFile::CheckResampler(int RSC_InChannels, int RSC_OutChannels,
+                                AVSampleFormat RSC_InSampleFmt, AVSampleFormat RSC_OutSampleFmt,
+                                int RSC_InSampleRate, int RSC_OutSampleRate,
+                                AVChannelLayout& RSC_InChannelLayout, AVChannelLayout& RSC_OutChannelLayout
    /*, uint64_t RSC_InChannelLayout, uint64_t RSC_OutChannelLayout*/)
 {
    if (!av_channel_layout_check(&RSC_InChannelLayout) /* RSC_InChannelLayout == 0*/)
       av_channel_layout_default(&RSC_InChannelLayout, RSC_InChannels);// RSC_InChannelLayout = av_get_default_channel_layout(RSC_InChannels);
    if (!av_channel_layout_check(&RSC_OutChannelLayout) /* RSC_OutChannelLayout == 0*/)
       av_channel_layout_default(&RSC_OutChannelLayout, RSC_OutChannels); //RSC_OutChannelLayout = av_get_default_channel_layout(RSC_OutChannels);
-   if ((RSC != NULL) &&
+   if ((RSC != nullptr) &&
       ((RSC_InChannels != this->RSC_InChannels) || (RSC_OutChannels != this->RSC_OutChannels)
       || (RSC_InSampleFmt != this->RSC_InSampleFmt) || (RSC_OutSampleFmt != this->RSC_OutSampleFmt)
       || (RSC_InSampleRate != this->RSC_InSampleRate) || (RSC_OutSampleRate != this->RSC_OutSampleRate)
-      || av_channel_layout_compare(&RSC_InChannelLayout, &this->RSC_InChannelLayout) || av_channel_layout_compare(&RSC_OutChannelLayout, &this->RSC_OutChannelLayout)
+      || av_channel_layout_compare(&RSC_InChannelLayout, &this->RSC_InChannelLayout)
+      || av_channel_layout_compare(&RSC_OutChannelLayout, &this->RSC_OutChannelLayout)
       )) 
       CloseResampler();
    if (!RSC)
@@ -1119,11 +1126,13 @@ void cVideoFile::CheckResampler(int RSC_InChannels, int RSC_OutChannels, AVSampl
       this->RSC_InSampleRate = RSC_InSampleRate;
       this->RSC_OutSampleRate = RSC_OutSampleRate;
 
+      //this->RSC_InChannelLayout = RSC_InChannelLayout;
+      //this->RSC_OutChannelLayout = RSC_OutChannelLayout;
       this->RSC_InChannelLayout = RSC_InChannelLayout;
       this->RSC_OutChannelLayout = RSC_OutChannelLayout;
       /*RSC=swr_alloc_set_opts(NULL,RSC_OutChannelLayout,RSC_OutSampleFmt,RSC_OutSampleRate,
                                   RSC_InChannelLayout, RSC_InSampleFmt, RSC_InSampleRate,
-                                  0, NULL);*/
+                                  0, NULL);
       RSC = swr_alloc();
       av_opt_set_chlayout(RSC, "in_chlayout", &RSC_InChannelLayout, 0);
       av_opt_set_int(RSC, "in_sample_rate", RSC_InSampleRate, 0);
@@ -1133,7 +1142,14 @@ void cVideoFile::CheckResampler(int RSC_InChannels, int RSC_OutChannels, AVSampl
       av_opt_set_int(RSC, "out_channel_count", RSC_OutChannels, 0);
       av_opt_set_sample_fmt(RSC, "in_sample_fmt", RSC_InSampleFmt, 0);
       av_opt_set_sample_fmt(RSC, "out_sample_fmt", RSC_OutSampleFmt, 0);
-      if ((RSC) && (swr_init(RSC) < 0))
+      */
+
+      int ret = swr_alloc_set_opts2(&RSC,
+       &RSC_OutChannelLayout, RSC_OutSampleFmt, RSC_OutSampleRate,
+       &RSC_InChannelLayout,  RSC_InSampleFmt,  RSC_InSampleRate,
+       0, nullptr);
+
+      if (ret <0 || swr_init(RSC) < 0)
       {
          ToLog(LOGMSG_CRITICAL, QString("CheckResampler: swr_init failed"));
          swr_free(&RSC);
@@ -1266,12 +1282,8 @@ int cVideoFile::cudaFilter_Open()
       //av_log(NULL, AV_LOG_ERROR, "Cannot set output pixel format\n");
       ToLog(LOGMSG_CRITICAL, QString("Cannot set output pixel format"));
    }
-#if (LIBAVFILTER_VERSION_MAJOR<9)
-   AVBufferSinkParams *params = av_buffersink_params_alloc();
-   params->pixel_fmts = pix_fmts;
-#else
    void* params = 0;
-#endif
+
    if ((result = avfilter_graph_create_filter(&VideoFilterOut, outFilter, "out", NULL, params, VideoFilterGraph)) < 0)
    {
       ToLog(LOGMSG_CRITICAL, QString("Error in cVideoFile::VideoFilter_Open : avfilter_graph_create_filter: out"));
@@ -1296,7 +1308,7 @@ int cVideoFile::cudaFilter_Open()
    inputs->pad_idx = 0;
    inputs->next = NULL;
 
-   if ((result = avfilter_graph_parse_ptr(VideoFilterGraph, QString("scale_npp=w=%1:h=%2:format=%3").arg(VideoCodecContext->width).arg(VideoCodecContext->height).arg(av_get_pix_fmt_name(AV_PIX_FMT_YUV420P)).toLocal8Bit().constData(), &inputs, &outputs, NULL)) < 0)
+   if ((result = avfilter_graph_parse_ptr(VideoFilterGraph, QString("scale_cuda=w=%1:h=%2:format=%3").arg(VideoCodecContext->width).arg(VideoCodecContext->height).arg(av_get_pix_fmt_name(AV_PIX_FMT_YUV420P)).toLocal8Bit().constData(), &inputs, &outputs, NULL)) < 0)
    {
       ToLog(LOGMSG_CRITICAL, QString("Error in cVideoFile::VideoFilter_Open : avfilter_graph_parse"));
       return result;
@@ -1423,7 +1435,7 @@ bool cVideoFile::SeekFile(AVStream *VideoStream, AVStream *AudioStream, int64_t 
 
 u_int8_t *cVideoFile::Resample(AVFrame *Frame, int64_t *SizeDecoded, int DstSampleSize)
 {
-   u_int8_t *Data = NULL;
+   u_int8_t *Data = nullptr;
    Data = (u_int8_t *)av_malloc(MaxAudioLenDecoded);
    memset(Data, 0, MaxAudioLenDecoded);
    u_int8_t *out[] = { Data };
@@ -1841,7 +1853,8 @@ QImage *cVideoFile::ReadFrame(bool PreviewMode, int64_t Position, bool DontUseEn
                         if (FrameDecoded == 0)
                         {
                            //FrameBufferYUV->pkt_pts = av_frame_get_best_effort_timestamp(FrameBufferYUV);
-                           FrameBufferYUV->pts = FrameBufferYUV->pts;
+                           //FrameBufferYUV->pts = FrameBufferYUV->pts;
+                           FrameBufferYUV->pts = FrameBufferYUV->best_effort_timestamp;
                            // Video filter part
                            if (Deinterlace && !VideoFilterGraph && !isCUVIDDecoder )
                               VideoFilter_Open();
@@ -3069,7 +3082,7 @@ QImage *cVideoFile::ConvertYUVToRGB(bool PreviewMode, AVFrame *Frame)
          PIXFMT,                             // The format in which the picture data is stored (see http://wiki.aasimon.org/doku.php?id=Libav:pixelformat)
          W,                                  // The width of the image in pixels
          H,                                  // The height of the image in pixels
-         1
+         8
       );
 
       //qDebug() << "YUV2RGB avpicture_fill " << PC2time(curPCounter()-cppart,true);
@@ -3293,22 +3306,11 @@ bool cVideoFile::OpenCodecAndFile()
 
       // Setup decoder options
       AVDictionary * av_opts = NULL;
-      #if LIBAVFORMAT_VERSION_INT < AV_VERSION_INT(58,9,100)
-      AudioStream->codec->debug_mv = 0;                    // Debug level (0=nothing)
-      AudioStream->codec->debug = 0;                    // Debug level (0=nothing)
-      AudioStream->codec->workaround_bugs = 1;                    // Work around bugs in encoders which sometimes cannot be detected automatically : 1=autodetection
-      AudioStream->codec->idct_algo = FF_IDCT_AUTO;         // IDCT algorithm, 0=auto
-      AudioStream->codec->skip_frame = AVDISCARD_DEFAULT;    // ???????
-      AudioStream->codec->skip_idct = AVDISCARD_DEFAULT;    // ???????
-      AudioStream->codec->skip_loop_filter = AVDISCARD_DEFAULT;    // ???????
-      AudioStream->codec->error_concealment = 3;
-      AudioStream->codec->thread_count = getCpuCount();
-      AudioStream->codec->thread_type = getThreadFlags(AudioStream->codec->codec_id);
-      #else
+
       av_dict_set(&av_opts, "thread_count", QString("%1").arg(getCpuCount()).toLocal8Bit().constData(), 0);
-      #endif
       AudioCodecContext = avcodec_alloc_context3(NULL);
-      /*ret = */avcodec_parameters_to_context(AudioCodecContext, LibavAudioFile->streams[AudioStreamNumber]->codecpar);
+      /*ret = */
+      avcodec_parameters_to_context(AudioCodecContext, LibavAudioFile->streams[AudioStreamNumber]->codecpar);
       if ((AudioDecoderCodec == NULL) || (avcodec_open2(AudioCodecContext, AudioDecoderCodec, &av_opts) < 0))
       {
          //Mutex.unlock();
@@ -3416,24 +3418,12 @@ bool cVideoFile::OpenCodecAndFile()
 
       // Setup decoder options
       AVDictionary * av_opts = NULL;
-      #if LIBAVFORMAT_VERSION_INT < AV_VERSION_INT(58,9,100)
-      VideoStream->codec->debug_mv = 0;                    // Debug level (0=nothing)
-      VideoStream->codec->debug = 0;                    // Debug level (0=nothing)
-      VideoStream->codec->workaround_bugs = 1;                    // Work around bugs in encoders which sometimes cannot be detected automatically : 1=autodetection
-      VideoStream->codec->idct_algo = FF_IDCT_AUTO;         // IDCT algorithm, 0=auto
-      VideoStream->codec->skip_frame = AVDISCARD_DEFAULT;    // ???????
-      VideoStream->codec->skip_idct = AVDISCARD_DEFAULT;    // ???????
-      VideoStream->codec->skip_loop_filter = AVDISCARD_DEFAULT;    // ???????
-      VideoStream->codec->error_concealment = 3;
-      VideoStream->codec->thread_count = getCpuCount();
-      VideoStream->codec->thread_type = getThreadFlags(VideoStream->codec->codec_id);
-      #else
+
       if (useDeinterlace)
       {
          av_dict_set(&av_opts, "deint", QString("%1").arg(1).toLocal8Bit().constData(), 0); // BOB deinterlace
          av_dict_set(&av_opts, "drop_second_field", QString("%1").arg(1).toLocal8Bit().constData(), 0); 
       }
-      #endif
       // Hack to correct wrong frame rates that seem to be generated by some codecs
       if (VideoCodecContext->time_base.num > 1000 && VideoCodecContext->time_base.den == 1)
          VideoCodecContext->time_base.den = 1000;
